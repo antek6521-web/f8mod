@@ -1,0 +1,29 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: rozpakuj kod
+        run: |
+          python3 - <<'EOF'
+          import re, glob, pathlib
+          text = pathlib.Path(glob.glob('mod_F8_26.3*.md')[0]).read_text(encoding='utf-8').replace('\r', '')
+          for path, code in re.findall(r'^## [1-8]\. (\S+)\n```\w+\n(.*?)\n```$', text, re.M | re.S):
+              p = pathlib.Path(path)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(code + '\n', encoding='utf-8')
+          EOF
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - run: gradle build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod
+          path: build/libs/*.jar
